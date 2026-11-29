@@ -1,9 +1,12 @@
 import {
   Black,
+  Empty,
   Pass,
   White,
+  guessDead,
   other,
   setupBoard,
+  type AreaScore,
   type Board,
   type BotDecision,
   type Color,
@@ -48,11 +51,14 @@ export class GameController {
   phase: GamePhase = GamePhase.Play;
   result: GameResult | null = null;
   thinking = false;
+  scoringBusy = false;
+  dead = new Set<number>();
   ownership: Float32Array | null = null;
   blackWin: number | null = null;
   version = 0;
 
   onMessage?: (message: GameMessage) => void;
+  onFinish?: (result: GameResult) => void;
 
   private undoStack: UndoEntry[] = [];
   private listeners = new Set<Listener>();
@@ -100,6 +106,8 @@ export class GameController {
     this.phase = GamePhase.Play;
     this.result = null;
     this.thinking = false;
+    this.scoringBusy = false;
+    this.dead = new Set();
     this.ownership = null;
     this.blackWin = null;
 
@@ -117,7 +125,10 @@ export class GameController {
   play = (point: Move): boolean => {
     if (!this.humanTurn || !this.board.isLegal(point)) return false;
 
-    this.undoStack.push({ board: this.board.clone(), moveCount: this.moves.length });
+    this.undoStack.push({
+      board: this.board.clone(),
+      moveCount: this.moves.length
+    });
     this.applyMove(point);
 
     return true;
@@ -142,8 +153,12 @@ export class GameController {
   resign = (): void => {
     if (this.phase !== GamePhase.Play) return;
 
-    this.onMessage?.({ key: 'youResigned' });
-    this.finish({ winner: this.bot, reason: 'resign', margin: null });
+    this.finish({
+      winner: this.bot,
+      reason: 'resign',
+      margin: null,
+      score: null
+    });
   };
 
   private applyMove = (point: Move): void => {
@@ -153,12 +168,17 @@ export class GameController {
     this.moves.push(point);
 
     if (mover === this.player && captured.length) {
-      this.onMessage?.({ key: 'toastCaptured', variables: { count: captured.length } });
+      this.onMessage?.({
+        key: 'toastCaptured',
+        variables: {
+          count: captured.length
+        }
+      });
     }
 
     if (this.board.passes >= 2) {
       this.onMessage?.({ key: 'toastBothPass' });
-      this.finishByScore();
+      void this.enterScoring();
       return;
     }
 
@@ -200,8 +220,7 @@ export class GameController {
     this.thinking = false;
 
     if (decision.move === 'resign') {
-      this.onMessage?.({ key: 'botResigned' });
-      this.finish({ winner: this.player, reason: 'resign', margin: null });
+      this.finish({ winner: this.player, reason: 'resign', margin: null, score: null });
       return;
     }
 
@@ -231,30 +250,116 @@ export class GameController {
     }
   };
 
-  private finishByScore = (): void => {
-    const score = this.board.areaScore(null, this.settings.komi);
-    const winner = score.black > score.white ? Black : White;
-    const margin = Math.abs(score.black - score.white);
+  private enterScoring = async (): Promise<void> => {
+    const gameId = this.gameId;
+    const count = this.board.pointCount > 200 ? 140 : 220;
 
-    this.onMessage?.({
-      key: 'scoreLine',
-      variables: { black: score.black, white: score.white, margin },
-      translatedVariables: { color: winner === Black ? 'black' : 'white' },
+    this.phase = GamePhase.Scoring;
+    this.scoringBusy = true;
+    this.analysisSequence++;
+    this.emit();
+
+    try {
+      const analysis = await this.analysisWorker.estimate(this.board, count, this.settings.komi);
+
+      if (gameId !== this.gameId || this.phase !== GamePhase.Scoring) return;
+
+      this.ownership = analysis.ownership;
+      this.blackWin = analysis.blackWin;
+      this.dead = guessDead(this.board, analysis.ownership);
+    } catch (error) {
+      console.error(error);
+
+      if (gameId !== this.gameId || this.phase !== GamePhase.Scoring) return;
+
+      this.dead = new Set();
+    }
+
+    this.scoringBusy = false;
+    this.emit();
+  };
+
+  toggleDead = (point: number): void => {
+    if (this.phase !== GamePhase.Scoring || this.scoringBusy) return;
+
+    const { board } = this;
+    const color = board.cells[point];
+
+    if (color === Empty) return;
+
+    const opponent = other(color as Color);
+    const makeDead = !this.dead.has(point);
+    const dead = new Set(this.dead);
+    const stack = [point];
+    const seen = new Set([point]);
+
+    while (stack.length) {
+      const current = stack.pop() as number;
+
+      if (board.cells[current] === color) {
+        if (board.cells[current] === color) {
+          if (makeDead) {
+            dead.add(current);
+          } else {
+            dead.delete(current);
+          }
+        }
+      }
+
+      for (const neighbor of board.neighbors(current)) {
+        if (seen.has(neighbor) || board.cells[neighbor] === opponent) continue;
+
+        seen.add(neighbor);
+        stack.push(neighbor);
+      }
+    }
+
+    this.dead = dead;
+    this.emit();
+  };
+
+  liveScore = (): AreaScore => {
+    return this.board.areaScore(this.dead, this.settings.komi);
+  };
+
+  confirmScore = (): void => {
+    if (this.phase !== GamePhase.Scoring || this.scoringBusy) return;
+
+    const score = this.liveScore();
+
+    this.finish({
+      winner: score.black > score.white ? Black : White,
+      reason: 'score',
+      margin: Math.abs(score.black - score.white),
+      score,
     });
+  };
 
-    this.finish({ winner, reason: 'score', margin });
+  resume = (): void => {
+    if (this.phase !== GamePhase.Scoring) return;
+
+    this.phase = GamePhase.Play;
+    this.scoringBusy = false;
+    this.dead = new Set();
+    this.board.passes = 0;
+    this.afterChange();
   };
 
   private finish = (result: GameResult): void => {
     this.phase = GamePhase.Over;
     this.result = result;
     this.thinking = false;
+    this.scoringBusy = false;
+    this.analysisSequence++;
     this.emit();
+    this.onFinish?.(result);
   };
 
   private emit = (): void => {
     this.version++;
 
-    for (const listener of this.listeners) listener();
+    for (const listener of this.listeners) {
+      listener();
+    }
   };
 }

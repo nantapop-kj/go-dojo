@@ -15,6 +15,11 @@ export interface BoardPalette {
   whiteMark: string;
   blackMarkStroke: string;
   whiteMarkStroke: string;
+  deadAlpha: number;
+  deadCrossOnBlack: string;
+  deadCrossOnWhite: string;
+  blackTerritory: string;
+  whiteTerritory: string;
 }
 
 export const BoardColors: BoardPalette = {
@@ -34,6 +39,11 @@ export const BoardColors: BoardPalette = {
   whiteMark: 'rgba(255, 250, 238, 0.92)',
   blackMarkStroke: 'rgba(255, 240, 210, 0.35)',
   whiteMarkStroke: 'rgba(70, 45, 15, 0.45)',
+  deadAlpha: 0.35,
+  deadCrossOnBlack: '#ffffff',
+  deadCrossOnWhite: '#111111',
+  blackTerritory: '#0b0d12',
+  whiteTerritory: '#f4f6fa',
 };
 
 export const StarPoints: Readonly<Record<number, readonly number[]>> = {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GamePhase } from '@/enums';
 import type { GameController } from '@/services/game/GameController';
 
 interface BoardInteraction {
@@ -12,7 +13,12 @@ export const useBoardInteraction = (game: GameController): BoardInteraction => {
 
   const handlePoint = (point: number): void => {
     setHover(point);
-    game.play(point);
+
+    if (game.phase === GamePhase.Scoring) {
+      game.toggleDead(point);
+    } else {
+      game.play(point);
+    }
   };
 
   return { hover, setHover, handlePoint };

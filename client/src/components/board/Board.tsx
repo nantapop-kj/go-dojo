@@ -11,6 +11,8 @@ interface BoardProps {
   showCoordinates: boolean;
   showTerritory: boolean;
   ownership: Float32Array | null;
+  deadStones: ReadonlySet<number> | null;
+  scoreOwner: Uint8Array | null;
   hover: number;
   label: string;
   onHover: (point: number) => void;
@@ -35,6 +37,8 @@ export const Board = ({
   showCoordinates,
   showTerritory,
   ownership,
+  deadStones,
+  scoreOwner,
   hover,
   label,
   onHover,
@@ -77,6 +81,8 @@ export const Board = ({
         ownership,
         statuses,
         hover: interactive ? hover : -1,
+        deadStones,
+        scoreOwner,
       });
     };
 
@@ -86,7 +92,18 @@ export const Board = ({
     observer.observe(canvas);
 
     return (): void => observer.disconnect();
-  }, [board, version, interactive, showCoordinates, showTerritory, ownership, statuses, hover]);
+  }, [
+    board,
+    version,
+    interactive,
+    showCoordinates,
+    showTerritory,
+    ownership,
+    statuses,
+    hover,
+    deadStones,
+    scoreOwner,
+  ]);
 
   const pointAt = (clientX: number, clientY: number): number => {
     const canvas = canvasRef.current;

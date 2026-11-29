@@ -12,10 +12,12 @@ import { useToast } from '@/hooks/useToast';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { StringKey } from '@/i18n';
 import { GameController } from '@/services/game/GameController';
-import type { GameMessage, GameSettings, TranslationVariables } from '@/types';
+import type { GameMessage, GameResult, GameSettings, TranslationVariables } from '@/types';
 
 export interface GameContextValue {
   game: GameController;
+  result: GameResult | null;
+  closeResult: () => void;
   startGame: (settings: GameSettings) => void;
 }
 
@@ -31,6 +33,7 @@ export const GameProvider = ({ children }: GameProviderProps): JSX.Element => {
   const showToast = useToast();
   const [game] = useState((): GameController => new GameController());
   const [initialSettings] = useState((): GameSettings => preferences.lastGameSettings);
+  const [result, setResult] = useState<GameResult | null>(null);
 
   useEffect((): (() => void) => {
     game.onMessage = (message: GameMessage): void => {
@@ -43,9 +46,11 @@ export const GameProvider = ({ children }: GameProviderProps): JSX.Element => {
 
       showToast(translate(message.key, variables));
     };
+    game.onFinish = setResult;
 
     return (): void => {
       game.onMessage = undefined;
+      game.onFinish = undefined;
     };
   }, [game, showToast, translate]);
 
@@ -56,14 +61,19 @@ export const GameProvider = ({ children }: GameProviderProps): JSX.Element => {
   const startGame = useCallback(
     (settings: GameSettings): void => {
       updatePreferences({ lastGameSettings: settings });
+      setResult(null);
       game.start(settings);
     },
     [game, updatePreferences],
   );
 
+  const closeResult = useCallback((): void => {
+    setResult(null);
+  }, []);
+
   const value = useMemo(
-    (): GameContextValue => ({ game, startGame }),
-    [game, startGame],
+    (): GameContextValue => ({ game, result, closeResult, startGame }),
+    [game, result, closeResult, startGame],
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

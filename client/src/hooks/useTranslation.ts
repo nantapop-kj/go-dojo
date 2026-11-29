@@ -4,7 +4,7 @@ import { usePreferences } from '@/hooks/usePreferences';
 import { getText, type StringKey } from '@/i18n';
 import type { TranslationVariables } from '@/types';
 
-type Translate = (key: StringKey, variables?: TranslationVariables) => string;
+export type Translate = (key: StringKey, variables?: TranslationVariables) => string;
 
 interface Translation {
   translate: Translate;

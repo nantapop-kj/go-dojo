@@ -8,6 +8,8 @@ export interface DrawOptions {
   ownership: Float32Array | null;
   statuses: readonly MoveStatus[] | null;
   hover: number;
+  deadStones: ReadonlySet<number> | null;
+  scoreOwner: Uint8Array | null;
 }
 
 export interface BoardGeometry {
@@ -93,19 +95,59 @@ export const drawBoard = (
     if (cellColor === Empty) continue;
 
     const [x, y] = board.toCoordinates(point);
+    const isBlack = cellColor === Black;
+    const isDead = options.deadStones?.has(point) ?? false;
 
     stone(
       context,
       toPixel(x),
       toPixel(y),
       cell * 0.47,
-      cellColor === Black,
-      1,
+      isBlack,
+      isDead ? palette.deadAlpha : 1,
       palette
     );
+
+    if (isDead) {
+      cross(
+        context,
+        toPixel(x),
+        toPixel(y),
+        cell * 0.18,
+        isBlack ? palette.deadCrossOnBlack : palette.deadCrossOnWhite,
+        Math.max(2, cell / 14)
+      );
+    }
   }
 
-  if (options.showTerritory && options.ownership) {
+  if (options.scoreOwner) {
+    const markSize = cell * 0.34;
+
+    for (let point = 0; point < board.pointCount; point++) {
+      const isCounted = board.cells[point] === Empty || options.deadStones?.has(point);
+      const owner = options.scoreOwner[point];
+
+      if (!isCounted || owner === Empty) continue;
+
+      const [x, y] = board.toCoordinates(point);
+      const isBlack = owner === Black;
+
+      context.fillStyle = isBlack ? palette.blackTerritory : palette.whiteTerritory;
+      context.strokeStyle = isBlack ? palette.blackMarkStroke : palette.whiteMarkStroke;
+      context.lineWidth = 1;
+      roundRect(
+        context,
+        toPixel(x) - markSize / 2,
+        toPixel(y) - markSize / 2,
+        markSize,
+        markSize,
+        markSize * 0.2,
+        true,
+      );
+    }
+  }
+
+  if (options.showTerritory && options.ownership && !options.scoreOwner) {
     for (let point = 0; point < board.pointCount; point++) {
       const owned = options.ownership[point];
       const cellColor = board.cells[point];

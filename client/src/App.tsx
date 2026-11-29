@@ -1,6 +1,7 @@
 import { useState, type JSX } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { NewGameDialog } from '@/components/game/NewGameDialog';
+import { ResultDialog } from '@/components/game/ResultDialog';
 import { Header } from '@/components/layout/Header';
 import { useGame } from '@/hooks/useGame';
 import { AppRoutes, Paths } from '@/routes';
@@ -36,6 +37,7 @@ export const App = (): JSX.Element => {
         onClose={handleCloseNewGame}
         onStart={handleStart}
       />
+      <ResultDialog />
     </>
   );
 };

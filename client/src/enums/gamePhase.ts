@@ -1,5 +1,6 @@
 export const GamePhase = {
   Play: 'play',
+  Scoring: 'scoring',
   Over: 'over',
 } as const;
 
