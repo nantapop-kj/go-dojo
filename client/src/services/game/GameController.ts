@@ -13,10 +13,10 @@ import {
   type Move,
 } from '@/lib/go';
 import { BotLevelKeys } from '@/constants/botLevels';
-import { BotMoveDelay, DefaultGameSettings } from '@/constants/defaults';
+import { BotMoveDelay, DefaultGameSettings, HintBudget } from '@/constants/defaults';
 import { GamePhase } from '@/enums';
 import { BotWorkerClient } from '@/services/game/BotWorkerClient';
-import type { ActiveSettings, GameMessage, GameResult, GameSettings } from '@/types';
+import type { ActiveSettings, GameMessage, GameResult, GameSettings, HintInfo } from '@/types';
 
 interface UndoEntry {
   board: Board;
@@ -51,10 +51,12 @@ export class GameController {
   phase: GamePhase = GamePhase.Play;
   result: GameResult | null = null;
   thinking = false;
+  hintBusy = false;
   scoringBusy = false;
   dead = new Set<number>();
   ownership: Float32Array | null = null;
   blackWin: number | null = null;
+  hint: HintInfo | null = null;
   version = 0;
 
   onMessage?: (message: GameMessage) => void;
@@ -106,10 +108,12 @@ export class GameController {
     this.phase = GamePhase.Play;
     this.result = null;
     this.thinking = false;
+    this.hintBusy = false;
     this.scoringBusy = false;
     this.dead = new Set();
     this.ownership = null;
     this.blackWin = null;
+    this.hint = null;
 
     this.onMessage?.({
       key: 'toastNewGame',
@@ -147,7 +151,54 @@ export class GameController {
 
     this.board = entry.board;
     this.moves.length = entry.moveCount;
+    this.hint = null;
     this.afterChange();
+  };
+
+  requestHint = async (): Promise<void> => {
+    if (!this.humanTurn || this.hintBusy) return;
+
+    const gameId = this.gameId;
+    const moveCount = this.moves.length;
+    const budget = this.board.pointCount > 200 ? HintBudget.large : HintBudget.small;
+
+    this.hintBusy = true;
+    this.emit();
+
+    let decision: BotDecision | null = null;
+
+    try {
+      decision = await this.botWorker.move(this.board, this.player, {
+        level: 'hard',
+        komi: this.settings.komi,
+        forHint: true,
+        budget,
+      });
+    } catch (error) {
+      console.error(error);
+    }
+
+    if (gameId !== this.gameId) return;
+
+    this.hintBusy = false;
+
+    const isCurrent = moveCount === this.moves.length && this.phase === GamePhase.Play;
+
+    if (decision && isCurrent && decision.move !== 'resign') {
+      this.hint = { move: decision.move, winrate: decision.winrate };
+      this.onMessage?.(
+        decision.move === Pass
+          ? { key: 'toastHintPass' }
+          : {
+            key: 'toastHint',
+            variables: {
+              move: this.board.label(decision.move)
+            }
+          },
+      );
+    }
+
+    this.emit();
   };
 
   resign = (): void => {
@@ -166,6 +217,7 @@ export class GameController {
     const captured = this.board.play(point, mover);
 
     this.moves.push(point);
+    this.hint = null;
 
     if (mover === this.player && captured.length) {
       this.onMessage?.({
@@ -179,6 +231,7 @@ export class GameController {
     if (this.board.passes >= 2) {
       this.onMessage?.({ key: 'toastBothPass' });
       void this.enterScoring();
+
       return;
     }
 
@@ -220,7 +273,13 @@ export class GameController {
     this.thinking = false;
 
     if (decision.move === 'resign') {
-      this.finish({ winner: this.player, reason: 'resign', margin: null, score: null });
+      this.finish({
+        winner: this.player,
+        reason: 'resign',
+        margin: null,
+        score: null
+      });
+
       return;
     }
 
@@ -349,6 +408,8 @@ export class GameController {
     this.phase = GamePhase.Over;
     this.result = result;
     this.thinking = false;
+    this.hintBusy = false;
+    this.hint = null;
     this.scoringBusy = false;
     this.analysisSequence++;
     this.emit();

@@ -1,5 +1,5 @@
 import type { StringKey } from '@/i18n';
-import type { AreaScore, BoardSize, BotLevel, Color, ResultReason } from '@/lib/go/types';
+import type { AreaScore, BoardSize, BotLevel, Color, Move, ResultReason } from '@/lib/go/types';
 import type { TranslationVariables } from '@/types/translation';
 
 export interface ActiveSettings {
@@ -20,4 +20,9 @@ export interface GameMessage {
   key: StringKey;
   variables?: TranslationVariables;
   translatedVariables?: Record<string, StringKey>;
+}
+
+export interface HintInfo {
+  move: Move;
+  winrate?: number;
 }

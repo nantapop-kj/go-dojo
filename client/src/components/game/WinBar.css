@@ -1,0 +1,28 @@
+.winbar {
+  flex: none;
+  width: 10px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  background: var(--bar-white);
+}
+
+.winbar>div {
+  transition: flex-grow 0.6s ease;
+}
+
+.winbar-white {
+  background: var(--bar-white);
+}
+
+.winbar-black {
+  background: var(--bar-black);
+}
+
+@media (max-width: 900px) {
+  .winbar {
+    display: none;
+  }
+}

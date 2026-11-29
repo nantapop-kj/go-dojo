@@ -8,6 +8,7 @@ export interface BoardPalette {
   legal: string;
   warning: string;
   illegal: string;
+  hint: string;
   accent: string;
   ghostAlpha: number;
   stoneShadow: string;
@@ -32,6 +33,7 @@ export const BoardColors: BoardPalette = {
   legal: 'rgba(74, 49, 18, 0.55)',
   warning: '#d97706',
   illegal: '#b3202f',
+  hint: '#6d4be0',
   accent: '#0a5bb5',
   ghostAlpha: 0.5,
   stoneShadow: 'rgba(60, 35, 5, 0.4)',

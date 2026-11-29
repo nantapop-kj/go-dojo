@@ -8,6 +8,7 @@ export interface DrawOptions {
   ownership: Float32Array | null;
   statuses: readonly MoveStatus[] | null;
   hover: number;
+  hint: number;
   deadStones: ReadonlySet<number> | null;
   scoreOwner: Uint8Array | null;
 }
@@ -229,6 +230,19 @@ export const drawBoard = (
         );
       }
     }
+  }
+
+  if (options.hint >= 0) {
+    const [x, y] = board.toCoordinates(options.hint);
+
+    context.save();
+    context.strokeStyle = palette.hint;
+    context.lineWidth = Math.max(2.5, cell / 11);
+    context.setLineDash([cell * 0.14, cell * 0.09]);
+    context.shadowColor = palette.hint;
+    context.shadowBlur = 14;
+    circle(context, toPixel(x), toPixel(y), cell * 0.44, false);
+    context.restore();
   }
 
   if (options.hover >= 0) {

@@ -60,3 +60,12 @@
   font-size: 13px;
   color: var(--muted);
 }
+
+.inspector-hint {
+  color: var(--hint);
+  font-weight: 600;
+}
+
+.inspector-hint-winrate {
+  font-family: 'JetBrains Mono', monospace;
+}

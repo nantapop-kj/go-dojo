@@ -30,3 +30,11 @@
 .legend-cross {
   color: #b3202f;
 }
+
+.legend-ring {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px dashed var(--hint);
+  display: inline-block;
+}

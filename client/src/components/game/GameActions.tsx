@@ -1,7 +1,7 @@
 import { useState, type JSX } from 'react';
 import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { FlagIcon, PassIcon, UndoIcon } from '@/components/common/icons';
+import { BulbIcon, FlagIcon, PassIcon, UndoIcon } from '@/components/common/icons';
 import { GamePhase } from '@/enums';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { GameController } from '@/services/game/GameController';
@@ -24,6 +24,15 @@ export const GameActions = ({ game }: GameActionsProps): JSX.Element => {
       <Button disabled={!game.canUndo} onClick={game.undo}>
         <UndoIcon />
         {translate('undo')}
+      </Button>
+      <Button
+        variant="hint"
+        className="game-actions-hint"
+        disabled={!game.humanTurn || game.hintBusy}
+        onClick={(): void => void game.requestHint()}
+      >
+        <BulbIcon />
+        {translate('hint')}
       </Button>
       <Button
         variant="danger"

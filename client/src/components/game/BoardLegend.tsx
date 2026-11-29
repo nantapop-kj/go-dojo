@@ -19,6 +19,10 @@ export const BoardLegend = (): JSX.Element => {
         <b className="legend-cross">×</b>
         {translate('legendIllegal')}
       </span>
+      <span>
+        <i className="legend-ring" />
+        {translate('legendHint')}
+      </span>
     </div>
   );
 };

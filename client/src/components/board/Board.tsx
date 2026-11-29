@@ -14,6 +14,7 @@ interface BoardProps {
   deadStones: ReadonlySet<number> | null;
   scoreOwner: Uint8Array | null;
   hover: number;
+  hint: number;
   label: string;
   onHover: (point: number) => void;
   onPoint: (point: number) => void;
@@ -40,6 +41,7 @@ export const Board = ({
   deadStones,
   scoreOwner,
   hover,
+  hint,
   label,
   onHover,
   onPoint,
@@ -81,6 +83,7 @@ export const Board = ({
         ownership,
         statuses,
         hover: interactive ? hover : -1,
+        hint,
         deadStones,
         scoreOwner,
       });
@@ -101,6 +104,7 @@ export const Board = ({
     ownership,
     statuses,
     hover,
+    hint,
     deadStones,
     scoreOwner,
   ]);
