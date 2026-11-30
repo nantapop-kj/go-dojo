@@ -1,0 +1,41 @@
+.breakdown + .breakdown {
+  margin-top: 8px;
+}
+
+.breakdown-title {
+  margin: 4px 0 14px;
+  font-weight: 600;
+}
+
+.breakdown-row {
+  margin-bottom: 14px;
+}
+
+.breakdown-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.breakdown-count {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--muted);
+}
+
+.breakdown-bar {
+  margin-top: 6px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--chip);
+  overflow: hidden;
+}
+
+.breakdown-bar > div {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.breakdown-bar.alternate > div {
+  background: var(--hint);
+}

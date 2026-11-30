@@ -1,0 +1,51 @@
+.win-rate {
+  flex: 1 1 300px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.win-rate-donut {
+  width: 132px;
+  height: 132px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.win-rate-inner {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: var(--surface-solid);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.win-rate-value {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.win-rate-label,
+.win-rate-counts {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.win-rate-counts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.win-rate-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px;
+  color: var(--text);
+}

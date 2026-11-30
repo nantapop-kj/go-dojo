@@ -1,0 +1,62 @@
+.stats-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stats-connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stats-connection-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.stats-connection-dot.online {
+  background: var(--accent);
+}
+
+.stats-connection-dot.offline {
+  background: var(--warn);
+}
+
+.stats-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.stats-breakdowns {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.stats-history {
+  flex: 2 1 560px;
+  min-width: 0;
+}
+
+.stats-section-title {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.stats-empty {
+  padding: 60px 20px;
+  text-align: center;
+  color: var(--muted);
+}

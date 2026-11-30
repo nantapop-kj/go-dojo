@@ -1,0 +1,23 @@
+.modal h2.result-title {
+  font-size: 34px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.result-title.won {
+  color: var(--accent);
+}
+
+.result-title.lost {
+  color: var(--warn);
+}
+
+.result-line {
+  margin: 0 0 6px;
+}
+
+.result-summary {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}

@@ -1,0 +1,61 @@
+.status-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.status-card-text {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 17px;
+}
+
+.status-card-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: var(--accent-glow);
+  flex: none;
+}
+
+.status-card-pulse.busy {
+  animation: status-card-pulse 1s infinite;
+}
+
+@keyframes status-card-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.status-card-move,
+.status-card-percent {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.status-card-probability {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.status-card-meter {
+  margin-top: 6px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--bar-white);
+  border: 1px solid var(--line);
+}
+
+.status-card-meter>div {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.6s ease;
+}
