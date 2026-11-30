@@ -1,7 +1,7 @@
 import { StorageKey } from '@/enums';
 import { storage } from '@/lib/storage';
 
-const ApiBase = String(import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
+const ApiBase = '/api/v1';
 const PlayerIdHeader = 'X-Player-Id';
 
 const createPlayerId = (): string => {
@@ -34,6 +34,26 @@ export class ApiError extends Error {
   }
 }
 
+interface SuccessResponse<Data> {
+  status: 'ok';
+  data: Data;
+}
+
+interface ErrorResponse {
+  status: 'error';
+  message: string;
+}
+
+type ApiResponse<Data> = SuccessResponse<Data> | ErrorResponse;
+
+const readBody = async <Data>(response: Response): Promise<ApiResponse<Data> | null> => {
+  try {
+    return (await response.json()) as ApiResponse<Data>;
+  } catch {
+    return null;
+  }
+};
+
 export const http = async <Result>(path: string, init: RequestInit = {}): Promise<Result> => {
   const response = await fetch(`${ApiBase}${path}`, {
     ...init,
@@ -44,7 +64,13 @@ export const http = async <Result>(path: string, init: RequestInit = {}): Promis
     },
   });
 
-  if (!response.ok) throw new ApiError(response.status, await response.text());
+  const body = await readBody<Result>(response);
 
-  return (response.status === 204 ? undefined : await response.json()) as Result;
+  if (!response.ok || body?.status !== 'ok') {
+    const message = body?.status === 'error' ? body.message : response.statusText;
+
+    throw new ApiError(response.status, message || 'Request failed');
+  }
+
+  return body.data;
 };

@@ -3,7 +3,7 @@ import express, { type Express } from 'express';
 import { ApiPrefix, JsonBodyLimit, PlayerIdHeader } from './config/constants';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
 import type { GameRepository } from './repositories/game.repository';
-import { apiRoutes } from './routes';
+import { apiRoutes, healthRoutes } from './routes';
 
 export interface AppOptions {
   repository: GameRepository;
@@ -23,6 +23,7 @@ export const createApp = ({ repository, corsOrigins = [] }: AppOptions): Express
     }),
   );
   app.use(express.json({ limit: JsonBodyLimit }));
+  app.use(healthRoutes());
   app.use(ApiPrefix, apiRoutes(repository));
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,15 +1,17 @@
 import type { GameRecord, StatsSummary } from '../lib/go';
 
-export interface HealthResponse {
-  ok: true;
-  name: string;
-  time: string;
+export interface SuccessResponse<Data extends object> {
+  status: 'ok';
+  data: Data;
 }
 
 export interface ErrorResponse {
-  error: string;
-  issues?: unknown;
+  status: 'error';
+  message: string;
 }
 
-export type GameListResponse = GameRecord[];
-export type StatsResponse = StatsSummary;
+export type HealthResponse = SuccessResponse<{ name: string; time: string }>;
+export type GameResponse = SuccessResponse<GameRecord>;
+export type GameListResponse = SuccessResponse<{ games: GameRecord[] }>;
+export type ClearResponse = SuccessResponse<Record<string, never>>;
+export type StatsResponse = SuccessResponse<StatsSummary>;

@@ -103,8 +103,8 @@ const loadStats = async (): Promise<StatsData> => {
   try {
     await syncPending();
 
-    const [games, summary] = await Promise.all([
-      http<GameRecord[]>(`/games?limit=${HistoryLimit}`),
+    const [{ games }, summary] = await Promise.all([
+      http<{ games: GameRecord[] }>(`/games?limit=${HistoryLimit}`),
       http<StatsSummary>('/stats'),
     ]);
 
