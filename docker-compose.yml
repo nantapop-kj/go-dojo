@@ -7,14 +7,17 @@ services:
     image: go-dojo-server:${APP_ENV:-dev}
     container_name: go-dojo-server
     restart: unless-stopped
+    command: npm run dev
     environment:
       APP_NAME: ${APP_NAME}
-      PORT: ${SERVER_PORT}
+      PORT: 3001
       DATA_DIR: /app/data
       CORS_ORIGINS: ${CORS_ORIGINS}
     ports:
       - "${SERVER_PORT}:3001"
     volumes:
+      - ./server:/app
+      - /app/node_modules
       - go-dojo-data:/app/data
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health >/dev/null || exit 1"]
@@ -32,10 +35,14 @@ services:
     image: go-dojo-client:${APP_ENV:-dev}
     container_name: go-dojo-client
     restart: unless-stopped
+    command: npm run dev
     environment:
       VITE_API_URL: http://server:3001
     ports:
       - "${CLIENT_PORT}:3000"
+    volumes:
+      - ./client:/app
+      - /app/node_modules
     depends_on:
       server:
         condition: service_healthy
