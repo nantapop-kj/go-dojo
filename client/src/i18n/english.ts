@@ -96,6 +96,8 @@ export const EnglishStrings: Record<StringKey, string> = {
 
   toastSavedLocally: 'Server unreachable — saved on this device',
   toastCopied: 'Copied',
+  toastResumed: 'Resumed your unfinished game',
+  loading: 'Loading…',
 
   newGameTitle: 'New game',
   boardSize: 'Board size',

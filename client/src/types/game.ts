@@ -26,3 +26,12 @@ export interface HintInfo {
   move: Move;
   winrate?: number;
 }
+
+export interface SavedGame {
+  settings: ActiveSettings;
+  player: Color;
+  moves: Move[];
+  startTime: number;
+  undos: number;
+  hints: number;
+}

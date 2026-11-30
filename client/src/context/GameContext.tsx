@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type JSX,
   type ReactNode,
@@ -54,8 +55,14 @@ export const GameProvider = ({ children }: GameProviderProps): JSX.Element => {
     };
   }, [game, showToast, translate]);
 
+  const initialized = useRef(false);
+
   useEffect((): void => {
-    game.start(initialSettings);
+    if (initialized.current) return;
+
+    initialized.current = true;
+
+    if (!game.restore()) game.start(initialSettings);
   }, [game, initialSettings]);
 
   const startGame = useCallback(

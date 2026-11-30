@@ -13,3 +13,4 @@ export const HandicapOptions = [0, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 export const BotMoveDelay = 200;
 export const ToastDuration = 2400;
 export const HintBudget = { small: 1000, large: 1500 } as const;
+export const BotName = 'GoDojo Bot';

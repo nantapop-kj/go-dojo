@@ -3,6 +3,7 @@ import { Black, White } from '@/lib/go';
 import { Board } from '@/components/board/Board';
 import { BoardLegend } from '@/components/game/BoardLegend';
 import { DisplayToggles } from '@/components/game/DisplayToggles';
+import { GameFooter } from '@/components/game/GameFooter';
 import { GameActions } from '@/components/game/GameActions';
 import { Inspector } from '@/components/game/Inspector';
 import { PlayerCard } from '@/components/game/PlayerCard';
@@ -65,6 +66,7 @@ export const PlayPage = (): JSX.Element => {
         {isScoring ? <ScoringCard game={game} /> : <Inspector game={game} hover={hover} />}
         {!isScoring && <GameActions game={game} />}
         <DisplayToggles />
+        <GameFooter game={game} />
       </aside>
     </main>
   );

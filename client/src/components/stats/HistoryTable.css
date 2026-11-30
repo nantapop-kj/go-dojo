@@ -1,0 +1,61 @@
+.history-wrap {
+  overflow-x: auto;
+}
+
+.history-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.history-table th {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--muted);
+}
+
+.history-table td {
+  padding: 12px 8px;
+  border-top: 1px solid var(--line);
+}
+
+.history-mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+}
+
+.history-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.history-chip.win {
+  background: var(--accent-soft);
+  color: var(--win);
+}
+
+.history-chip.loss {
+  background: color-mix(in srgb, var(--loss) 15%, transparent);
+  color: var(--loss);
+}
+
+.history-action {
+  text-align: right;
+}
+
+.history-link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: inherit;
+}
+
+.history-link:hover {
+  text-decoration: underline;
+}

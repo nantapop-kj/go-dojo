@@ -23,6 +23,6 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
           xfwd: true,
         },
       },
-    },
+    }
   }
 })

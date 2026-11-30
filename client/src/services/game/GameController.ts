@@ -3,6 +3,7 @@ import {
   Empty,
   Pass,
   White,
+  colorLetter,
   guessDead,
   other,
   setupBoard,
@@ -10,13 +11,23 @@ import {
   type Board,
   type BotDecision,
   type Color,
+  type GameSubmission,
   type Move,
 } from '@/lib/go';
 import { BotLevelKeys } from '@/constants/botLevels';
 import { BotMoveDelay, DefaultGameSettings, HintBudget } from '@/constants/defaults';
-import { GamePhase } from '@/enums';
+import { GamePhase, StorageKey } from '@/enums';
+import { storage } from '@/lib/storage';
+import { statsService } from '@/services/api/statsService';
 import { BotWorkerClient } from '@/services/game/BotWorkerClient';
-import type { ActiveSettings, GameMessage, GameResult, GameSettings, HintInfo } from '@/types';
+import type {
+  ActiveSettings,
+  GameMessage,
+  GameResult,
+  GameSettings,
+  HintInfo,
+  SavedGame,
+} from '@/types';
 
 interface UndoEntry {
   board: Board;
@@ -57,6 +68,11 @@ export class GameController {
   ownership: Float32Array | null = null;
   blackWin: number | null = null;
   hint: HintInfo | null = null;
+  undos = 0;
+  hints = 0;
+  startTime = Date.now();
+  savedOnline: boolean | null = null;
+  savedCount = 0;
   version = 0;
 
   onMessage?: (message: GameMessage) => void;
@@ -94,26 +110,16 @@ export class GameController {
   };
 
   start = (settings: GameSettings): void => {
-    this.gameId++;
-    this.settings = {
-      size: settings.size,
-      level: settings.level,
-      handicap: settings.handicap,
-      komi: settings.komi,
-    };
-    this.player = resolvePlayer(settings);
-    this.board = setupBoard(settings.size, settings.handicap);
-    this.moves = [];
-    this.undoStack = [];
-    this.phase = GamePhase.Play;
-    this.result = null;
-    this.thinking = false;
-    this.hintBusy = false;
-    this.scoringBusy = false;
-    this.dead = new Set();
-    this.ownership = null;
-    this.blackWin = null;
-    this.hint = null;
+    this.reset(
+      {
+        size: settings.size,
+        level: settings.level,
+        handicap: settings.handicap,
+        komi: settings.komi,
+      },
+      resolvePlayer(settings),
+    );
+    this.persist();
 
     this.onMessage?.({
       key: 'toastNewGame',
@@ -124,6 +130,59 @@ export class GameController {
     });
 
     this.afterChange();
+  };
+
+  restore = (): boolean => {
+    const saved = storage.get<SavedGame | null>(StorageKey.CurrentGame, null);
+
+    if (!saved?.settings || !Array.isArray(saved.moves)) return false;
+
+    try {
+      this.reset(saved.settings, saved.player);
+    } catch (error) {
+      console.error(error);
+      storage.remove(StorageKey.CurrentGame);
+
+      return false;
+    }
+
+    this.startTime = saved.startTime || Date.now();
+    this.undos = saved.undos || 0;
+    this.hints = saved.hints || 0;
+
+    for (const move of saved.moves) {
+      if (!this.board.isLegal(move)) break;
+
+      if (this.board.toPlay === this.player) {
+        this.undoStack.push({
+          board: this.board.clone(),
+          moveCount: this.moves.length,
+        });
+      }
+
+      this.board.play(move);
+      this.moves.push(move);
+    }
+
+    this.onMessage?.({ key: 'toastResumed' });
+
+    if (this.board.passes >= 2) {
+      void this.enterScoring();
+    } else {
+      this.afterChange();
+    }
+
+    return true;
+  };
+
+  resultLetters = (): Pick<GameSubmission, 'winner' | 'reason' | 'margin'> | null => {
+    if (!this.result) return null;
+
+    return {
+      winner: colorLetter(this.result.winner),
+      reason: this.result.reason,
+      margin: this.result.margin,
+    };
   };
 
   play = (point: Move): boolean => {
@@ -151,7 +210,9 @@ export class GameController {
 
     this.board = entry.board;
     this.moves.length = entry.moveCount;
+    this.undos++;
     this.hint = null;
+    this.persist();
     this.afterChange();
   };
 
@@ -185,6 +246,8 @@ export class GameController {
     const isCurrent = moveCount === this.moves.length && this.phase === GamePhase.Play;
 
     if (decision && isCurrent && decision.move !== 'resign') {
+      this.hints++;
+      this.persist();
       this.hint = { move: decision.move, winrate: decision.winrate };
       this.onMessage?.(
         decision.move === Pass
@@ -228,6 +291,8 @@ export class GameController {
       });
     }
 
+    this.persist();
+
     if (this.board.passes >= 2) {
       this.onMessage?.({ key: 'toastBothPass' });
       void this.enterScoring();
@@ -236,6 +301,45 @@ export class GameController {
     }
 
     this.afterChange();
+  };
+
+  private reset = (settings: ActiveSettings, player: Color): void => {
+    const board = setupBoard(settings.size, settings.handicap);
+
+    this.gameId++;
+    this.settings = settings;
+    this.player = player;
+    this.board = board;
+    this.moves = [];
+    this.undoStack = [];
+    this.phase = GamePhase.Play;
+    this.result = null;
+    this.thinking = false;
+    this.hintBusy = false;
+    this.scoringBusy = false;
+    this.dead = new Set();
+    this.ownership = null;
+    this.blackWin = null;
+    this.hint = null;
+    this.undos = 0;
+    this.hints = 0;
+    this.startTime = Date.now();
+    this.savedOnline = null;
+  };
+
+  private persist = (): void => {
+    if (this.phase === GamePhase.Over) return;
+
+    const saved: SavedGame = {
+      settings: this.settings,
+      player: this.player,
+      moves: this.moves,
+      startTime: this.startTime,
+      undos: this.undos,
+      hints: this.hints,
+    };
+
+    storage.set(StorageKey.CurrentGame, saved);
   };
 
   private afterChange = (): void => {
@@ -401,6 +505,7 @@ export class GameController {
     this.scoringBusy = false;
     this.dead = new Set();
     this.board.passes = 0;
+    this.persist();
     this.afterChange();
   };
 
@@ -412,8 +517,39 @@ export class GameController {
     this.hint = null;
     this.scoringBusy = false;
     this.analysisSequence++;
+    storage.remove(StorageKey.CurrentGame);
     this.emit();
     this.onFinish?.(result);
+    void this.save(result);
+  };
+
+  private save = async (result: GameResult): Promise<void> => {
+    const gameId = this.gameId;
+    const submission: GameSubmission = {
+      size: this.settings.size,
+      level: this.settings.level,
+      player: colorLetter(this.player),
+      handicap: this.settings.handicap,
+      komi: this.settings.komi,
+      moves: [...this.moves],
+      winner: colorLetter(result.winner),
+      reason: result.reason,
+      margin: result.margin,
+      black: result.score?.black ?? null,
+      white: result.score?.white ?? null,
+      duration: Math.round((Date.now() - this.startTime) / 1000),
+      undos: this.undos,
+      hints: this.hints,
+    };
+
+    const { online } = await statsService.saveGame(submission);
+
+    this.savedCount++;
+
+    if (gameId === this.gameId) this.savedOnline = online;
+
+    this.onMessage?.({ key: online ? 'toastSaved' : 'toastSavedLocally' });
+    this.emit();
   };
 
   private emit = (): void => {

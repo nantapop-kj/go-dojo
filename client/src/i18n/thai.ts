@@ -94,6 +94,8 @@ export const ThaiStrings = {
 
   toastSavedLocally: 'เซิร์ฟเวอร์ไม่ตอบ — บันทึกไว้ในเครื่องก่อน',
   toastCopied: 'คัดลอกแล้ว',
+  toastResumed: 'เล่นต่อจากเกมที่ค้างไว้',
+  loading: 'กำลังโหลด…',
 
   newGameTitle: 'เริ่มเกมใหม่',
   boardSize: 'ขนาดกระดาน',

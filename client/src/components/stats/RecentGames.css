@@ -1,0 +1,71 @@
+.recent-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.recent-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.recent-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.recent-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-left: 6px;
+}
+
+.recent-dot.win,
+.recent-strip .win {
+  background: var(--win);
+}
+
+.recent-dot.loss,
+.recent-strip .loss {
+  background: var(--loss);
+}
+
+.recent-strip {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.recent-strip span {
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--on-accent);
+}
+
+.recent-strip .none {
+  background: var(--chip);
+}
+
+@media (max-width: 900px) {
+  .recent-strip {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .recent-strip span {
+    height: 28px;
+  }
+}

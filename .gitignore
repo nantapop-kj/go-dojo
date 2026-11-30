@@ -25,3 +25,4 @@ server/src/generated
 *.njsproj
 *.sln
 *.sw?
+server/data
